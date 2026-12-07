@@ -11,13 +11,17 @@ if (existsSync(root)) {
   }
 }
 
+// Branding (name, logo, colours, operator, source link) from brand.config.json – see docs/REBRANDING.md.
+const brandFile = process.env.BRAND_CONFIG ? resolve(process.env.BRAND_CONFIG) : resolve(dirname(fileURLToPath(import.meta.url)), "../../brand.config.json");
+const brand = existsSync(brandFile) ? JSON.parse(readFileSync(brandFile, "utf8")) : {};
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   eslint: { ignoreDuringBuilds: true },
   async redirects() {
-    // Old routes from before the OpsForge route structure.
+    // Old routes from before the current route structure.
     return [
       { source: "/overview", destination: "/dashboard", permanent: false },
       { source: "/paths", destination: "/learning", permanent: false },
@@ -30,6 +34,7 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000",
     NEXT_PUBLIC_WS_URL: process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:4000",
+    NEXT_PUBLIC_BRAND: JSON.stringify(brand),
   },
 };
 

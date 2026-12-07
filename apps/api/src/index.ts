@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { prisma } from "@dockerlab/db";
 import { config } from "./config";
+import { brand, deploymentWarnings } from "./brand";
 import { logger } from "./lib/logger";
 import { errorHandler, notFound, requireJson } from "./lib/http";
 import { attachUser } from "./auth/auth";
@@ -76,7 +77,10 @@ async function main() {
   const research = startResearchScheduler();
   getAi();
 
-  server.listen(config.API_PORT, () => logger.info(`OpsForge API listening on :${config.API_PORT}`, { webOrigin: config.WEB_ORIGIN, provider: config.LAB_PROVIDER, runtime: config.LAB_RUNTIME }));
+  server.listen(config.API_PORT, () => {
+    logger.info(`${brand.name} API listening on :${config.API_PORT}`, { webOrigin: config.WEB_ORIGIN, provider: config.LAB_PROVIDER, runtime: config.LAB_RUNTIME });
+    for (const w of deploymentWarnings()) logger.warn(w);
+  });
 
   const shutdown = async (signal: string) => {
     logger.info(`received ${signal}, shutting down`);

@@ -1,0 +1,16 @@
+**/node_modules
+**/.next
+**/dist
+**/*.tsbuildinfo
+**/.venv
+**/__pycache__
+.git
+.env
+.env.*
+!.env.example
+infra/lab-images/kubernetes/cache
+apps/django-api
+docs
+scripts
+*.md
+!apps/**/*.md

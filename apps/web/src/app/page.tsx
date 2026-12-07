@@ -24,9 +24,10 @@ import {
 } from "lucide-react";
 import { HeroWorkspace } from "@/components/landing/HeroWorkspace";
 import { PublicFooter, PublicNav } from "@/components/landing/PublicNav";
+import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: { absolute: "OpsForge – Don't just learn DevOps. Practice it." },
+  title: { absolute: `${BRAND.name} – ${BRAND.headline}` },
   description:
     "Master Docker, Kubernetes and modern DevOps through real interactive labs, production-inspired troubleshooting challenges and hands-on projects – every exercise runs in a real, isolated environment.",
 };
@@ -144,7 +145,7 @@ export default async function LandingPage() {
               </div>
               <div className="card border-accent/30 p-6">
                 <div className="flex items-center gap-2 text-sm font-semibold text-accent">
-                  <Hammer className="h-4 w-4" /> The OpsForge way
+                  <Hammer className="h-4 w-4" /> The {BRAND.name} way
                 </div>
                 <ul className="mt-4 space-y-3 text-sm">
                   {["Launch a real, isolated environment in one click.", "Execute actual commands against a real engine.", "Break applications – then fix them.", "Solve realistic engineering incidents.", "Build complete projects, graded automatically."].map((x) => (
@@ -355,9 +356,9 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        {/* ── Why OpsForge ── */}
+        {/* ── Why us ── */}
         <section className="mx-auto max-w-6xl px-5 py-20">
-          <SectionHeading eyebrow="Why OpsForge" title="Built like an engineering environment, not a course." />
+          <SectionHeading eyebrow={`Why ${BRAND.name}`} title="Built like an engineering environment, not a course." />
           <div className="mt-12 grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
             {[
               [Boxes, "Actual Docker environments", "A private engine per learner – nothing simulated."],

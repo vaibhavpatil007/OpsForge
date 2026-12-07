@@ -1,4 +1,5 @@
 import { Markdown } from "@/components/Markdown";
+import { BRAND } from "@/lib/brand";
 
 export const metadata = { title: "Privacy policy" };
 
@@ -17,7 +18,7 @@ const body = `
 A single httpOnly authentication cookie keeps you signed in. No advertising or third-party tracking cookies are set by the software.
 
 ## Your choices
-You can download a snapshot of your progress from Settings. Contact the operator to delete your account and data.
+You can download a snapshot of your progress from Settings. Contact the operator${BRAND.operator.contactEmail ? ` (${BRAND.operator.contactEmail})` : ""} to delete your account and data.
 `;
 
 export default function PrivacyPage() {

@@ -4,6 +4,7 @@ import { prisma } from "@dockerlab/db";
 import { requireAdmin } from "../auth/auth";
 import { ah, conflict, notFound, parse } from "../lib/http";
 import { allProviders, getProvider } from "../providers/registry";
+import { deploymentWarnings } from "../brand";
 
 export const adminRouter = Router();
 adminRouter.use(requireAdmin);
@@ -14,7 +15,7 @@ adminRouter.get(
     const providers = await Promise.all(allProviders().map(async (p) => ({ key: p.key, capabilities: p.capabilities, health: await p.healthCheck() })));
     const sessions = await prisma.labSession.groupBy({ by: ["status"], _count: true });
     const users = await prisma.user.count();
-    res.json({ providers, sessions, users });
+    res.json({ providers, sessions, users, warnings: deploymentWarnings() });
   }),
 );
 

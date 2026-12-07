@@ -1,0 +1,36 @@
+name: Lab or content idea
+description: Propose a new lab, troubleshooting scenario, project or interview question – or report a mistake in existing content.
+labels: [content]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: [Lab, Scenario (incident challenge), Project, Interview / weekly question, Correction to existing content]
+    validations:
+      required: true
+  - type: dropdown
+    id: track
+    attributes:
+      label: Track
+      options: [Docker, Kubernetes, Other / new track]
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should the learner practise or fix?
+      description: For scenarios, describe the broken state and the correct fix. For corrections, link the lab and the official documentation.
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: How could it be validated?
+      description: Which live state proves success (a running container, an HTTP response, a field on a Kubernetes object…)? Commands typed are never graded.
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to write this myself (see CONTRIBUTING.md)

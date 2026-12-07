@@ -18,6 +18,7 @@ Configuration comes from the repository's root ``.env`` (same file as Node).
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -28,6 +29,18 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = BASE_DIR.parent.parent
 load_dotenv(REPO_ROOT / ".env")
 load_dotenv(BASE_DIR / ".env", override=True)  # optional local overrides
+
+
+def _brand_name() -> str:
+    """Instance name from brand.config.json (or BRAND_CONFIG) – see docs/REBRANDING.md."""
+    path = Path(os.environ.get("BRAND_CONFIG") or REPO_ROOT / "brand.config.json")
+    try:
+        return str(json.loads(path.read_text(encoding="utf-8")).get("name") or "").strip() or "OpsForge"
+    except (OSError, ValueError):
+        return "OpsForge"
+
+
+BRAND_NAME = _brand_name()
 
 
 def env(name: str, default: str | None = None) -> str | None:
@@ -172,9 +185,9 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "OpsForge Python API",
+    "TITLE": f"{BRAND_NAME} Python API",
     "DESCRIPTION": (
-        "Read and manage OpsForge data from Python. Runs next to the Node API on the same database.\n\n"
+        f"Read and manage {BRAND_NAME} data from Python. Runs next to the Node API on the same database.\n\n"
         "**Authentication**: sign in on the web app (the `dl_token` cookie is shared), or call "
         "`POST /api/auth/token` and send `Authorization: Bearer <token>` – the token also works with the Node API.\n\n"
         "Lab sessions, the terminal and validation stay in the Node API (port 4000)."

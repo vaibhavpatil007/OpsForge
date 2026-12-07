@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
+import { BRAND } from "@/lib/brand";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <div className="hidden w-[44%] flex-col justify-between border-r border-border bg-panel p-10 lg:flex">
-        <Link href="/" aria-label="OpsForge home">
+        <Link href="/" aria-label={`${BRAND.name} home`}>
           <Logo markClassName="h-7 w-7" />
         </Link>
         <div className="max-w-md">

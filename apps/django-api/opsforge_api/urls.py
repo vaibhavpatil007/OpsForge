@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin
 from django.db import connection
 from django.http import JsonResponse
@@ -5,8 +6,8 @@ from django.urls import include, path
 from django.views.generic import RedirectView
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
-admin.site.site_header = "OpsForge administration"
-admin.site.site_title = "OpsForge admin"
+admin.site.site_header = f"{settings.BRAND_NAME} administration"
+admin.site.site_title = f"{settings.BRAND_NAME} admin"
 admin.site.index_title = "Data management"
 
 

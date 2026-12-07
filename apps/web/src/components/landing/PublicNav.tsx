@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 import { API_URL } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { Logo } from "../brand/Logo";
+import { BRAND, IS_UPSTREAM_BRAND } from "@/lib/brand";
 
 const links = [
   { href: "/#top", label: "Home" },
@@ -34,7 +35,7 @@ export function PublicNav() {
   return (
     <header className={cn("sticky top-0 z-40 border-b transition-colors", scrolled ? "border-border bg-bg/85 backdrop-blur" : "border-transparent bg-transparent")}>
       <nav className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-5" aria-label="Main">
-        <Link href="/" aria-label="OpsForge home">
+        <Link href="/" aria-label={`${BRAND.name} home`}>
           <Logo markClassName="h-7 w-7" />
         </Link>
         <ul className="hidden flex-1 items-center gap-5 lg:flex">
@@ -110,7 +111,7 @@ export function PublicFooter() {
           <div className="label mb-3">Technologies</div>
           <ul className="space-y-2 text-xs text-muted">
             <li><Link className="hover:text-fg" href="/#technologies">Docker</Link></li>
-            <li><Link className="hover:text-fg" href="/#technologies">Kubernetes <span className="text-subtle">· soon</span></Link></li>
+            <li><Link className="hover:text-fg" href="/#technologies">Kubernetes</Link></li>
             <li><Link className="hover:text-fg" href="/#technologies">CI/CD, Terraform, Ansible <span className="text-subtle">· planned</span></Link></li>
           </ul>
         </div>
@@ -126,8 +127,21 @@ export function PublicFooter() {
       </div>
       <div className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-5 py-4 text-2xs text-subtle">
-          <span>© {new Date().getFullYear()} OpsForge. All rights reserved.</span>
-          <span>Docker and Kubernetes are trademarks of their respective owners. OpsForge is not affiliated with them.</span>
+          <span>
+            © {new Date().getFullYear()} {BRAND.operator.name} ·{" "}
+            <a className="hover:text-fg" href={BRAND.sourceCodeUrl} target="_blank" rel="noreferrer">
+              Source code (AGPL-3.0)
+            </a>
+            {!IS_UPSTREAM_BRAND && (
+              <>
+                {" "}· Powered by{" "}
+                <a className="hover:text-fg" href="https://github.com/vaibhavpatil007/OpsForge" target="_blank" rel="noreferrer">
+                  OpsForge
+                </a>
+              </>
+            )}
+          </span>
+          <span>Docker and Kubernetes are trademarks of their respective owners. {BRAND.name} is not affiliated with them.</span>
         </div>
       </div>
     </footer>

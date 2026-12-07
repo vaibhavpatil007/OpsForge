@@ -1,3 +1,5 @@
+import { BRAND } from "./brand";
+
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 export const WS_URL = process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:4000";
 
@@ -23,7 +25,7 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
       body: json !== undefined ? JSON.stringify(json) : rest.body,
     });
   } catch {
-    throw new ApiError(0, `Cannot reach the OpsForge API at ${API_URL}. Is it running?`, "network");
+    throw new ApiError(0, `Cannot reach the ${BRAND.name} API at ${API_URL}. Is it running?`, "network");
   }
   const text = await res.text();
   const data = text ? safeJson(text) : null;

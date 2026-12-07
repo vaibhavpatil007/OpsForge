@@ -2,7 +2,8 @@
   "name": "dockerlab",
   "version": "0.1.0",
   "private": true,
-  "description": "OpsForge \u2013 hands-on DevOps engineering academy (Docker and Kubernetes labs on real environments)",
+  "description": "OpsForge – hands-on DevOps engineering academy (Docker and Kubernetes labs on real environments)",
+  "license": "AGPL-3.0-or-later",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -30,10 +31,15 @@
     "setup": "npm run infra:up && npm run lab:image && npm run db:generate && npm run db:migrate && npm run db:seed",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint:content": "npm run lint:content -w @dockerlab/curriculum",
-    "test": "npm run lint:content && npm run test -w @dockerlab/api"
+    "test": "npm run lint:content && npm run test -w @dockerlab/api",
+    "lab:test": "tsx scripts/lab-test.mts"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",
     "typescript": "^5.6.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vaibhavpatil007/OpsForge.git"
   }
 }

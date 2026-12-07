@@ -1,5 +1,5 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import { ZodError, type ZodSchema } from "zod";
+import { ZodError, type ZodTypeAny, type output } from "zod";
 import { logger } from "./logger";
 
 export class HttpError extends Error {
@@ -26,7 +26,8 @@ export const ah =
     fn(req, res, next).catch(next);
   };
 
-export function parse<T>(schema: ZodSchema<T>, value: unknown): T {
+/** Validates a request value; returns the schema's output type (defaults applied). */
+export function parse<S extends ZodTypeAny>(schema: S, value: unknown): output<S> {
   const r = schema.safeParse(value);
   if (!r.success) throw badRequest("Invalid request", r.error.flatten());
   return r.data;

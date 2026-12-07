@@ -294,7 +294,7 @@ function Editor({ id, seed, onClose, onSaved }: { id: string | null; seed?: Part
             <label className="space-y-1 md:col-span-2"><span className="label">Sources – “title | https://url | publisher”</span><textarea className={cn(area, "h-20")} value={lines.sources} onChange={(e) => setLines({ ...lines, sources: e.target.value })} /></label>
             <label className="space-y-1"><span className="label">Origin</span>
               <select className={field} value={q.origin} onChange={(e) => set("origin", e.target.value as FullQuestion["origin"])}>
-                <option value="ORIGINAL">Original (written for OpsForge)</option>
+                <option value="ORIGINAL">Original (written for this platform)</option>
                 <option value="ADAPTED_FROM_SOURCE">Adapted from an external source</option>
                 <option value="AI_DRAFT">AI draft</option>
               </select>

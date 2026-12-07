@@ -1,13 +1,14 @@
 "use client";
 import { Markdown } from "@/components/Markdown";
 import { PageHeader } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 
 const sections: { id: string; title: string; md: string }[] = [
   {
     id: "how-it-works",
-    title: "How OpsForge works",
+    title: `How ${BRAND.name} works`,
     md: `
-OpsForge is built around **doing**. Each module has short concept pages and several practical labs; scenarios and projects build on them.
+${BRAND.name} is built around **doing**. Each module has short concept pages and several practical labs; scenarios and projects build on them.
 
 1. **Launch a lab.** The platform provisions an isolated Linux environment that runs its **own Docker Engine**. Nothing you do there touches other learners or the platform.
 2. **Work in the terminal.** It is a real \`bash\` shell (streamed over a WebSocket into xterm.js). \`docker\`, \`docker compose\`, \`docker buildx\`, \`curl\`, \`jq\`, \`vim\` and \`nano\` are installed.

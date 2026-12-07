@@ -1,6 +1,11 @@
 # OpsForge
 Hands-on DevOps academy with real Docker and Kubernetes labs in the browser: private environments, a live terminal, checks that grade what you actually built, troubleshooting challenges, projects and interview prep.
 
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
+[![CI](https://github.com/vaibhavpatil007/OpsForge/actions/workflows/ci.yml/badge.svg)](https://github.com/vaibhavpatil007/OpsForge/actions/workflows/ci.yml)
+
+**Free and open source** – run it on your laptop, host it for your class or company, and [rebrand it](docs/REBRANDING.md) with your own name and logo.
+
 <p><img src="apps/web/public/brand/opsforge-logo-dark.svg" alt="OpsForge" height="36"></p>
 
 **Build Skills. Break Things. Master Engineering.**
@@ -35,6 +40,9 @@ infra/
   lab-images/docker/       The Docker lab runtime image (Docker-in-Docker + tools)
   lab-images/kubernetes/   The Kubernetes lab image (adds kubectl, helm, k3d and preloaded k3s images)
 docker-compose.yml         PostgreSQL + Redis for local development
+docker-compose.app.yml     API + web in containers (with Dockerfile) – docs/DEPLOYMENT.md
+brand.config.json          Name, logo, colours and links of this instance – docs/REBRANDING.md
+scripts/                   lab-test harness and reference lab solutions
 ```
 
 ## Installation
@@ -172,6 +180,16 @@ After pulling new changes, run `npm install`, `npm run db:migrate` and `npm run 
 
 > ⚠️ `docker compose down -v`, `docker volume prune` or `docker system prune -a --volumes` **delete the database volume** with all users and progress.
 
+### Alternative: run everything in Docker
+
+No Node.js on the machine? With only Docker installed, after step 3 (`.env` with a `JWT_SECRET`) and building the lab images (`docker build -t dockerlab/lab-docker:latest infra/lab-images/docker`):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.app.yml up -d --build
+```
+
+This builds and starts the API and web app in containers next to Postgres and Redis (http://localhost:3100). Details, HTTPS and public hosting: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ### Troubleshooting
 
 | Symptom | Fix |
@@ -212,6 +230,7 @@ Things to know:
 | `npm run db:seed` | Re-load curriculum after editing `packages/curriculum` |
 | `npm run lab:image:k8s` | Build the Kubernetes lab image (`-- --refresh` re-downloads preloaded images) |
 | `npm run lint:content -w @dockerlab/curriculum` | Static checks: unique slugs, known rule types, valid cross references |
+| `npm run lab:test -- <slug>` | Run a lab end to end against its reference solution (`scripts/lab-solutions`) |
 | `npm run typecheck` | TypeScript checks for all workspaces |
 | `npm run db:studio` | Browse the database |
 
@@ -247,6 +266,18 @@ This enables the learning assistant, AI evaluation of open interview answers, an
 npm test     # content lint + API unit tests (vitest)
 ```
 
+## Make it your own
+
+Everything users see – name, logo, colours, tagline, operator contact, source-code link – comes from [`brand.config.json`](brand.config.json) and a few image files. Forks keep their branding in those files, so pulling upstream updates stays conflict-free. Step-by-step guide: **[docs/REBRANDING.md](docs/REBRANDING.md)**. Please read the short [name and logo policy](TRADEMARKS.md): public instances use their own name.
+
+## Deploying publicly
+
+**[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** covers server sizing, Sysbox (required so learners can't escape their lab onto your server), Docker Compose, HTTPS with Caddy, backups, upgrades and a production checklist. Administrators see warnings under **Settings** when a public instance is missing these safeguards.
+
+## Contributing
+
+New labs, scenarios, fixes and translations are welcome – see **[CONTRIBUTING.md](CONTRIBUTING.md)** and the [Code of Conduct](CODE_OF_CONDUCT.md). Every lab can be tested end to end with `npm run lab:test -- <slug>`. Report security issues privately: [SECURITY.md](SECURITY.md).
+
 ## Main routes
 
 | Route | |
@@ -260,3 +291,11 @@ npm test     # content lint + API unit tests (vitest)
 | `/technologies` | Technology Academy |
 | `/playground`, `/reference`, `/assistant` | Visual playgrounds, command reference, AI assistant |
 | `/admin/content` | Content review (admins) |
+
+## License
+
+OpsForge is free software: you can redistribute it and/or modify it under the terms of the **GNU Affero General Public License v3.0** – see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+In short: you may use, study, change and host it, also commercially. If you run a **modified** version for other people over a network, you must make your version's source code available to them (the site's "Source code" link points there – set `sourceCodeUrl` in `brand.config.json`). The OpsForge name and logo are covered by the [name and logo policy](TRADEMARKS.md).
+
+Copyright © 2026 Vaibhav Patil and OpsForge contributors.

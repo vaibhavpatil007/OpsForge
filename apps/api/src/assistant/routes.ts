@@ -8,6 +8,7 @@ import { requireRunning } from "../labs/sessions";
 import { interviewProgress } from "../interview/service";
 import type { DockerResources } from "../providers/docker/resources";
 import type { K8sResources } from "../providers/kubernetes/resources";
+import { brand } from "../brand";
 
 /**
  * AI learning assistant.
@@ -20,7 +21,7 @@ assistantRouter.use(requireAuth);
 
 const limiter = rateLimit({ windowMs: 60_000, max: 15, key: (req) => `ai:${req.user?.id}` });
 
-const SYSTEM = `You are the OpsForge learning assistant, a patient senior DevOps engineer helping a learner practise Docker and Kubernetes in hands-on labs.
+const SYSTEM = `You are the ${brand.name} learning assistant, a patient senior DevOps engineer helping a learner practise Docker and Kubernetes in hands-on labs.
 Rules:
 - Teach. Explain concepts and the reasoning behind fixes; prefer guiding questions and targeted hints before full solutions.
 - You cannot run commands or see the learner's environment beyond the context explicitly provided. Never claim you ran or verified something.

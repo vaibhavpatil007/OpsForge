@@ -6,6 +6,7 @@ import { post } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { Markdown } from "./Markdown";
 import { Button, ErrorBox, Spinner, LoadingBlock } from "./ui";
+import { BRAND } from "@/lib/brand";
 
 interface Msg {
   role: "user" | "assistant";
@@ -44,7 +45,7 @@ export function AssistantPanel({ labSlug, sessionId, inLab }: { labSlug?: string
         <div className="max-w-md text-center">
           <Bot className="mx-auto h-7 w-7 text-subtle" />
           <div className="mt-3 text-sm font-medium">AI assistant not configured</div>
-          <p className="mt-1.5 text-xs text-muted">The server administrator can enable it by setting <code className="font-mono">AI_PROVIDER=anthropic</code> and <code className="font-mono">ANTHROPIC_API_KEY</code> in <code className="font-mono">.env</code>. Everything else on OpsForge works without it.</p>
+          <p className="mt-1.5 text-xs text-muted">The server administrator can enable it by setting <code className="font-mono">AI_PROVIDER=anthropic</code> and <code className="font-mono">ANTHROPIC_API_KEY</code> in <code className="font-mono">.env</code>. Everything else on {BRAND.name} works without it.</p>
         </div>
       </div>
     );
@@ -96,7 +97,7 @@ export function AssistantPanel({ labSlug, sessionId, inLab }: { labSlug?: string
                   {q.label}
                 </button>
               ))}
-              <button onClick={() => { setShareProgress(true); void send("Based on my progress and weak areas, what should I study and practise next on OpsForge?"); }} className="rounded-md border border-border px-3 py-2 text-left text-xs hover:bg-raised sm:col-span-2">
+              <button onClick={() => { setShareProgress(true); void send(`Based on my progress and weak areas, what should I study and practise next on ${BRAND.name}?`); }} className="rounded-md border border-border px-3 py-2 text-left text-xs hover:bg-raised sm:col-span-2">
                 What should I study next? <span className="text-subtle">(shares your progress)</span>
               </button>
             </div>

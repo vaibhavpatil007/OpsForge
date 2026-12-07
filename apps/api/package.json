@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "DockerLab API: auth, learning management, lab lifecycle, terminal gateway, validation engine.",
+  "license": "AGPL-3.0-or-later",
   "scripts": {
     "dev": "dotenv -e ../../.env -- tsx watch src/index.ts",
     "start": "dotenv -e ../../.env -- tsx src/index.ts",

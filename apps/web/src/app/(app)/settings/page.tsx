@@ -23,6 +23,7 @@ interface AdminStatus {
   providers: { key: string; health: { ok: boolean; detail: string } }[];
   sessions: { status: string; _count: number }[];
   users: number;
+  warnings?: string[];
 }
 
 function AdminPanel() {
@@ -32,6 +33,12 @@ function AdminPanel() {
   const [savingDomain, setSavingDomain] = useState<string | null>(null);
   return (
     <Section title="Administration" className="mt-4">
+      {status?.warnings?.map((w) => (
+        <div key={w} role="alert" className="mb-3 rounded-md border border-danger/40 bg-danger/10 px-3 py-2.5 text-xs text-danger">
+          <strong className="font-semibold">Deployment warning: </strong>
+          {w}
+        </div>
+      ))}
       {!status && <ListSkeleton rows={3} className="mb-4" rowClassName="h-4" />}
       {status && (
         <div className="mb-4 space-y-1.5 text-xs">

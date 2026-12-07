@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { post } from "@/lib/api";
 import { Button, ErrorBox } from "@/components/ui";
+import { BRAND } from "@/lib/brand";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
@@ -56,7 +57,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       <p className="text-center text-xs text-muted">
         {mode === "login" ? (
           <>
-            New to OpsForge? <Link className="text-accent hover:underline" href="/register">Create an account</Link>
+            New to {BRAND.name}? <Link className="text-accent hover:underline" href="/register">Create an account</Link>
           </>
         ) : (
           <>

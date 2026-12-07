@@ -29,6 +29,7 @@ import { ListSkeleton } from "../ui";
 import { useMe } from "./AppShell";
 import { useUi } from "@/lib/store";
 import type { Domain } from "@/lib/types";
+import { BRAND, IS_UPSTREAM_BRAND } from "@/lib/brand";
 
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -60,7 +61,7 @@ export function Sidebar() {
     <aside className={cn("flex shrink-0 flex-col border-r border-border bg-panel transition-[width] duration-200", collapsed ? "w-[52px]" : "w-60")}>
       <div className="flex h-12 items-center justify-between border-b border-border px-3">
         {!collapsed && (
-          <Link href="/dashboard" aria-label="OpsForge dashboard">
+          <Link href="/dashboard" aria-label={`${BRAND.name} dashboard`}>
             <Logo markClassName="h-6 w-6" />
           </Link>
         )}
@@ -121,6 +122,11 @@ export function Sidebar() {
           </div>
         )}
       </nav>
+      {!collapsed && (
+        <a href={BRAND.sourceCodeUrl} target="_blank" rel="noreferrer" className="border-t border-border px-4 py-2 text-2xs text-subtle hover:text-fg">
+          Source code · AGPL-3.0{!IS_UPSTREAM_BRAND && " · Powered by OpsForge"}
+        </a>
+      )}
     </aside>
   );
 }

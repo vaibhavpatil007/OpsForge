@@ -1,0 +1,23 @@
+{
+  "$comment": "Branding for this instance. Forks: change these values and replace the files in apps/web/public/brand/. See docs/REBRANDING.md.",
+  "name": "OpsForge",
+  "wordmarkAccent": "Forge",
+  "tagline": "Build Skills. Break Things. Master Engineering.",
+  "headline": "Don't just learn DevOps. Practice it.",
+  "description": "A hands-on DevOps engineering academy: real lab environments, production-inspired challenges and validated projects.",
+  "logo": {
+    "mark": null,
+    "ogImage": "/brand/og.png"
+  },
+  "colors": {
+    "brand": null,
+    "accentDark": null,
+    "accentLight": null
+  },
+  "operator": {
+    "name": "",
+    "contactEmail": "",
+    "url": ""
+  },
+  "sourceCodeUrl": "https://github.com/vaibhavpatil007/OpsForge"
+}

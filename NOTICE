@@ -1,0 +1,39 @@
+OpsForge – hands-on DevOps engineering academy
+Copyright (C) 2026 Vaibhav Patil and OpsForge contributors
+https://github.com/vaibhavpatil007/OpsForge
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version. See the LICENSE file for the full text.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+details.
+
+The licence covers the source code and the learning content in
+packages/curriculum (lessons, labs, scenarios, projects and interview
+questions).
+
+Running a modified version for others
+-------------------------------------
+If you modify OpsForge and let people use it over a network (for example a
+public learning site), section 13 of the AGPL requires you to offer those
+users the complete corresponding source code of your version. The web app
+links to it in the footer and sidebar: set "sourceCodeUrl" in
+brand.config.json to your own public repository.
+
+Attribution
+-----------
+Rebranded instances are welcome (see docs/REBRANDING.md and TRADEMARKS.md).
+Please keep this NOTICE file and the "Powered by OpsForge" credit that the
+web app shows automatically when the name is changed.
+
+Third-party software
+--------------------
+OpsForge depends on third-party packages (npm and PyPI) and builds lab images
+that include third-party tools (Docker Engine, k3s, k3d, kubectl, Helm and
+others). Each is distributed under its own licence; see the respective
+package metadata and projects. Docker and Kubernetes are trademarks of their
+respective owners; OpsForge is not affiliated with or endorsed by them.
