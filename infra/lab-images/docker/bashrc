@@ -1,0 +1,19 @@
+# OpsForge lab shell
+export PS1='\[\e[38;5;39m\]lab\[\e[0m\]@\[\e[38;5;245m\]opsforge\[\e[0m\]:\[\e[38;5;150m\]\w\[\e[0m\]\$ '
+export HISTFILE=/root/.bash_history
+export HISTSIZE=5000
+export HISTFILESIZE=10000
+shopt -s histappend
+PROMPT_COMMAND='history -a'
+
+alias ll='ls -alF'
+alias la='ls -A'
+alias dps='docker ps --format "table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"'
+
+[ -f /usr/share/bash-completion/bash_completion ] && . /usr/share/bash-completion/bash_completion
+
+if [ -z "$DOCKERLAB_MOTD_SHOWN" ]; then
+  export DOCKERLAB_MOTD_SHOWN=1
+  cat /etc/motd
+fi
+cd /root/lab 2>/dev/null || true

@@ -1,0 +1,114 @@
+#!/bin/bash
+# Creates and manages this lab's private Kubernetes cluster (k3s nodes run as
+# containers in the lab's own Docker Engine, created with k3d).
+#
+#   opsforge-cluster create [--profile single|multi] [--agents N] [--ingress] [--etcd]
+#   opsforge-cluster start | stop | status | info
+#
+# Called by the platform when the lab is provisioned or resumed. Safe to run by
+# hand: "opsforge-cluster info" shows node IPs and how to reach services.
+set -euo pipefail
+
+CLUSTER=opsforge
+K3S_IMAGE="${K3S_IMAGE:-rancher/k3s:v1.35.11-k3s1}"
+CACHE=/opt/opsforge/cache
+IMAGES_DIR=/opt/opsforge/k3s-images
+STATE=/etc/opsforge-cluster.env
+
+log() { echo "[opsforge-cluster] $*"; }
+
+load_node_images() {
+  if docker image inspect "$K3S_IMAGE" >/dev/null 2>&1; then return; fi
+  if [ -f "$CACHE/node-images.tar" ]; then
+    log "loading preloaded node images"
+    docker load -i "$CACHE/node-images.tar" >/dev/null
+  else
+    log "pulling $K3S_IMAGE (no preloaded copy in this image)"
+    docker pull -q "$K3S_IMAGE" >/dev/null
+  fi
+}
+
+wait_ready() {
+  local timeout="${1:-240}"
+  log "waiting for nodes to become Ready"
+  local end=$((SECONDS + timeout))
+  until kubectl get nodes >/dev/null 2>&1; do
+    [ $SECONDS -ge $end ] && { log "API server did not answer within ${timeout}s"; return 1; }
+    sleep 2
+  done
+  kubectl wait --for=condition=Ready nodes --all --timeout="$((end - SECONDS > 10 ? end - SECONDS : 10))s" >/dev/null
+  log "waiting for cluster add-ons (DNS, storage)"
+  # Deployments appear a few seconds after the API comes up.
+  for d in coredns local-path-provisioner; do
+    until kubectl -n kube-system get deploy "$d" >/dev/null 2>&1; do
+      [ $SECONDS -ge $end ] && { log "add-on $d was not created"; return 1; }
+      sleep 2
+    done
+    kubectl -n kube-system rollout status deploy/"$d" --timeout="$((end - SECONDS > 10 ? end - SECONDS : 10))s" >/dev/null
+  done
+  # metrics-server is best effort: kubectl top / HPA need it, but it can lag behind.
+  kubectl -n kube-system rollout status deploy/metrics-server --timeout=60s >/dev/null 2>&1 || log "metrics-server still starting (kubectl top may need a minute)"
+}
+
+create() {
+  local profile=single agents="" ingress=0 etcd=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --profile) profile="$2"; shift 2 ;;
+      --agents) agents="$2"; shift 2 ;;
+      --ingress) ingress=1; shift ;;
+      --etcd) etcd=1; shift ;;
+      *) echo "unknown option $1" >&2; exit 2 ;;
+    esac
+  done
+  case "$profile" in
+    single) agents="${agents:-0}" ;;
+    multi) agents="${agents:-2}" ;;
+    *) echo "unknown profile $profile" >&2; exit 2 ;;
+  esac
+  if k3d cluster list "$CLUSTER" >/dev/null 2>&1; then log "cluster already exists"; wait_ready; return; fi
+
+  # Multi-node clusters need more inotify instances than the default 128.
+  sysctl -qw fs.inotify.max_user_instances=1024 fs.inotify.max_user_watches=524288 2>/dev/null || true
+
+  load_node_images
+  local args=(cluster create "$CLUSTER" --image "$K3S_IMAGE" --servers 1 --agents "$agents" --no-lb
+    --wait --timeout 240s --kubeconfig-update-default --kubeconfig-switch-context
+    -v "$IMAGES_DIR:/var/lib/rancher/k3s/agent/images@all"
+    # Lab disks are small; don't let the kubelet evict pods for "disk pressure".
+    --k3s-arg "--kubelet-arg=eviction-hard=imagefs.available<1%,nodefs.available<1%@server:*"
+    --k3s-arg "--kubelet-arg=eviction-minimum-reclaim=imagefs.available=1%,nodefs.available=1%@server:*")
+  if [ "$agents" -gt 0 ]; then
+    args+=(--k3s-arg "--kubelet-arg=eviction-hard=imagefs.available<1%,nodefs.available<1%@agent:*"
+      --k3s-arg "--kubelet-arg=eviction-minimum-reclaim=imagefs.available=1%,nodefs.available=1%@agent:*")
+  fi
+  if [ "$ingress" = 1 ]; then
+    # Traefik (k3s default ingress controller) answers on the server node; expose it inside the lab.
+    args+=(-p "8080:80@server:0" -p "8443:443@server:0")
+  else
+    args+=(--k3s-arg "--disable=traefik@server:*")
+  fi
+  [ "$etcd" = 1 ] && args+=(--k3s-arg "--cluster-init@server:*")
+
+  log "creating cluster: profile=$profile agents=$agents ingress=$ingress etcd=$etcd"
+  k3d "${args[@]}"
+  printf 'PROFILE=%s\nAGENTS=%s\nINGRESS=%s\nETCD=%s\n' "$profile" "$agents" "$ingress" "$etcd" > "$STATE"
+  wait_ready
+  log "cluster ready"
+}
+
+case "${1:-status}" in
+  create) shift; create "$@" ;;
+  start)
+    k3d cluster start "$CLUSTER" --wait --timeout 240s >/dev/null 2>&1 || true
+    wait_ready ;;
+  stop) k3d cluster stop "$CLUSTER" ;;
+  status) kubectl get nodes -o wide ;;
+  info)
+    kubectl get nodes -o custom-columns='NODE:.metadata.name,ROLE:.metadata.labels.node-role\.kubernetes\.io/control-plane,IP:.status.addresses[?(@.type=="InternalIP")].address,READY:.status.conditions[?(@.type=="Ready")].status'
+    echo
+    echo "NodePort services:  curl http://\$(opsforge-node-ip):<nodePort>"
+    if grep -q 'INGRESS=1' "$STATE" 2>/dev/null; then echo "Ingress (Traefik):  curl -H 'Host: <host>' http://localhost:8080/"; fi
+    echo "ClusterIP services: kubectl port-forward svc/<name> 8000:<port>   (then curl localhost:8000)" ;;
+  *) echo "usage: opsforge-cluster create|start|stop|status|info" >&2; exit 2 ;;
+esac

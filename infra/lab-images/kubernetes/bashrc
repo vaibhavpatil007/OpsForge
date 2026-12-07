@@ -1,0 +1,22 @@
+# OpsForge Kubernetes lab shell
+export PS1='\[\e[38;5;39m\]lab\[\e[0m\]@\[\e[38;5;245m\]opsforge\[\e[0m\] \[\e[38;5;141m\]k8s\[\e[0m\]:\[\e[38;5;150m\]\w\[\e[0m\]\$ '
+export HISTFILE=/root/.bash_history
+export HISTSIZE=5000
+export HISTFILESIZE=10000
+export KUBECONFIG=/root/.kube/config
+shopt -s histappend
+PROMPT_COMMAND='history -a'
+
+alias ll='ls -alF'
+alias k=kubectl
+alias kgp='kubectl get pods -o wide'
+alias kga='kubectl get all'
+
+[ -f /usr/share/bash-completion/bash_completion ] && . /usr/share/bash-completion/bash_completion
+complete -o default -F __start_kubectl k 2>/dev/null
+
+if [ -z "$DOCKERLAB_MOTD_SHOWN" ]; then
+  export DOCKERLAB_MOTD_SHOWN=1
+  cat /etc/motd
+fi
+cd /root/lab 2>/dev/null || true

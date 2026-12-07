@@ -1,0 +1,9 @@
+#!/bin/sh
+# Prints the InternalIP of a cluster node (default: the first node), reachable from the lab shell.
+# usage: opsforge-node-ip [node-name]
+if [ -n "$1" ]; then
+  kubectl get node "$1" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}'
+else
+  kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}'
+fi
+echo

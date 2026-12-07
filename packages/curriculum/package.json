@@ -1,0 +1,16 @@
+{
+  "name": "@dockerlab/curriculum",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Curriculum-as-code for DockerLab technology domains.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "lint:content": "tsx scripts/check-content.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "@types/node": "^22.9.0"
+  }
+}

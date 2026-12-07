@@ -1,0 +1,723 @@
+// DockerLab database schema
+//
+// Design principle: everything learnable hangs off a TechnologyDomain. Docker is the
+// first domain; Kubernetes, Terraform, Ansible… are added as new rows plus a new
+// execution provider – no schema change required.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── Enums ───────────────────────────
+
+enum UserRole {
+  LEARNER
+  ADMIN
+}
+
+enum DomainStatus {
+  AVAILABLE
+  COMING_SOON
+  DISABLED
+}
+
+enum Stage {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
+enum LabKind {
+  LAB
+  SCENARIO
+  PROJECT
+  ASSESSMENT
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+  EXPERT
+}
+
+enum LabSessionStatus {
+  PROVISIONING
+  STARTING
+  RUNNING
+  STOPPED
+  EXPIRED
+  FAILED
+  DESTROYED
+}
+
+enum ProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum SkillLevel {
+  BEGINNER
+  PRACTITIONER
+  DEVELOPER
+  ENGINEER
+  EXPERT
+}
+
+// ─────────────────────────── Identity ───────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(LEARNER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  lastLoginAt  DateTime?
+
+  profile        UserProfile?
+  labSessions    LabSession[]
+  progress       UserProgress[]
+  lessonProgress LessonProgress[]
+  validationRuns ValidationRun[]
+  achievements   UserAchievement[]
+  notes          UserNote[]
+  bookmarks      CommandBookmark[]
+  activity       UserActivity[]
+  skills         UserSkill[]
+  submissions    ProjectSubmission[]
+  certificates   Certificate[]
+  interviewAttempts InterviewAttempt[]
+  interviewSessions InterviewSession[]
+}
+
+model UserProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  displayName String
+  bio         String?
+  theme       String   @default("dark")
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ─────────────────────────── Catalog ───────────────────────────
+
+model TechnologyDomain {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  name        String
+  category    String // e.g. "containerization", "ci-cd", "iac"
+  description String
+  status      DomainStatus @default(COMING_SOON)
+  providerKey String? // execution provider that runs this domain's labs, e.g. "docker"
+  sortOrder   Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  paths        LearningPath[]
+  modules      LearningModule[]
+  labs         LabTemplate[]
+  projects     Project[]
+  assessments  Assessment[]
+  skills       Skill[]
+  commands     CommandReference[]
+  achievements Achievement[]
+  certificates Certificate[]
+  questions    InterviewQuestion[]
+}
+
+model LearningPath {
+  id          String   @id @default(cuid())
+  domainId    String
+  slug        String   @unique
+  title       String
+  description String
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  domain  TechnologyDomain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  modules LearningModule[]
+
+  @@index([domainId])
+}
+
+model LearningModule {
+  id          String   @id @default(cuid())
+  domainId    String
+  pathId      String
+  slug        String   @unique
+  title       String
+  summary     String
+  stage       Stage
+  levelNumber Int
+  topics      String[]
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  domain  TechnologyDomain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  path    LearningPath     @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+  labs    LabTemplate[]
+
+  @@index([pathId, sortOrder])
+  @@index([domainId])
+}
+
+model Lesson {
+  id               String   @id @default(cuid())
+  moduleId         String
+  slug             String   @unique
+  title            String
+  contentMd        String
+  estimatedMinutes Int      @default(5)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  module   LearningModule   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+  notes    UserNote[]
+
+  @@index([moduleId, sortOrder])
+}
+
+/// A runnable, validated hands-on exercise. Labs, scenarios, project stages and
+/// practical assessments all share this shape so they share one execution and
+/// validation pipeline.
+model LabTemplate {
+  id               String     @id @default(cuid())
+  domainId         String
+  moduleId         String?
+  slug             String     @unique
+  title            String
+  kind             LabKind    @default(LAB)
+  difficulty       Difficulty @default(EASY)
+  stage            Stage      @default(BEGINNER)
+  estimatedMinutes Int        @default(15)
+  objective        String
+  conceptMd        String
+  instructionsMd   String
+  completionMd     String     @default("")
+  /// Provider-specific environment spec: setup script, starter files, image overrides…
+  environment      Json       @default("{}")
+  maxScore         Int        @default(100)
+  sortOrder        Int        @default(0)
+  published        Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  domain          TechnologyDomain   @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  module          LearningModule?    @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  tasks           LabTask[]
+  validationRules ValidationRule[]
+  scenario        Scenario?
+  project         Project?
+  sessions        LabSession[]
+  progress        UserProgress[]
+  validationRuns  ValidationRun[]
+  skills          LabSkill[]
+  notes           UserNote[]
+
+  @@index([domainId, kind])
+  @@index([moduleId, sortOrder])
+}
+
+/// A task inside a lab. For scenarios these are the scenario objectives.
+model LabTask {
+  id              String   @id @default(cuid())
+  labId           String
+  order           Int
+  title           String
+  description     String
+  hint            String?
+  expectedOutcome String?
+
+  lab   LabTemplate      @relation(fields: [labId], references: [id], onDelete: Cascade)
+  rules ValidationRule[]
+
+  @@unique([labId, order])
+}
+
+/// Declarative check against real environment state, executed by the
+/// domain's validator (e.g. "container_running", "network_has_container").
+model ValidationRule {
+  id          String  @id @default(cuid())
+  labId       String
+  taskId      String?
+  type        String
+  params      Json    @default("{}")
+  description String
+  failureHint String?
+  weight      Int     @default(1)
+  order       Int     @default(0)
+
+  lab  LabTemplate @relation(fields: [labId], references: [id], onDelete: Cascade)
+  task LabTask?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([labId])
+}
+
+model Scenario {
+  id               String @id @default(cuid())
+  labId            String @unique
+  context          String
+  problem          String
+  resources        String[]
+  solutionMd       String
+  timeLimitMinutes Int    @default(30)
+
+  lab LabTemplate @relation(fields: [labId], references: [id], onDelete: Cascade)
+}
+
+model Project {
+  id               String   @id @default(cuid())
+  domainId         String
+  labId            String   @unique
+  slug             String   @unique
+  title            String
+  summary          String
+  requirementsMd   String
+  architecture     String // mermaid / text diagram
+  evaluationMd     String
+  sortOrder        Int      @default(0)
+
+  domain      TechnologyDomain    @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  lab         LabTemplate         @relation(fields: [labId], references: [id], onDelete: Cascade)
+  submissions ProjectSubmission[]
+}
+
+model ProjectSubmission {
+  id          String   @id @default(cuid())
+  userId      String
+  projectId   String
+  sessionId   String?
+  score       Int
+  passed      Boolean
+  createdAt   DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([userId, projectId])
+}
+
+/// Competency gate. `requirements` is evaluated against real progress, e.g.
+/// { "labsCompleted": ["slug-a"], "minScenarioScore": 70, "projects": ["p1"] }
+model Assessment {
+  id           String     @id @default(cuid())
+  domainId     String
+  slug         String     @unique
+  title        String
+  skillLevel   SkillLevel
+  description  String
+  requirements Json
+  sortOrder    Int        @default(0)
+
+  domain TechnologyDomain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+}
+
+model Certificate {
+  id               String     @id @default(cuid())
+  userId           String
+  domainId         String
+  skillLevel       SkillLevel
+  verificationCode String     @unique
+  issuedAt         DateTime   @default(now())
+
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  domain TechnologyDomain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, domainId, skillLevel])
+}
+
+model Skill {
+  id       String @id @default(cuid())
+  domainId String
+  slug     String @unique
+  name     String
+
+  domain TechnologyDomain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  labs   LabSkill[]
+  users  UserSkill[]
+}
+
+model LabSkill {
+  labId   String
+  skillId String
+  points  Int    @default(10)
+
+  lab   LabTemplate @relation(fields: [labId], references: [id], onDelete: Cascade)
+  skill Skill       @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([labId, skillId])
+}
+
+model UserSkill {
+  userId  String
+  skillId String
+  points  Int    @default(0)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@id([userId, skillId])
+}
+
+// ─────────────────────────── Execution ───────────────────────────
+
+model LabSession {
+  id             String           @id @default(cuid())
+  userId         String
+  labId          String
+  status         LabSessionStatus @default(PROVISIONING)
+  providerKey    String
+  statusMessage  String?
+  startedAt      DateTime         @default(now())
+  readyAt        DateTime?
+  expiresAt      DateTime
+  endedAt        DateTime?
+  lastActivityAt DateTime         @default(now())
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lab            LabTemplate     @relation(fields: [labId], references: [id], onDelete: Cascade)
+  environment    LabEnvironment?
+  validationRuns ValidationRun[]
+
+  @@index([userId, status])
+  @@index([status, expiresAt])
+}
+
+/// The concrete environment backing a session (container id, VM id, cluster id…).
+model LabEnvironment {
+  id          String    @id @default(cuid())
+  sessionId   String    @unique
+  providerKey String
+  externalId  String
+  workerHost  String    @default("local")
+  metadata    Json      @default("{}")
+  createdAt   DateTime  @default(now())
+  destroyedAt DateTime?
+
+  session LabSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([providerKey, externalId])
+}
+
+model ValidationRun {
+  id        String   @id @default(cuid())
+  sessionId String
+  userId    String
+  labId     String
+  passed    Boolean
+  score     Int
+  results   Json
+  createdAt DateTime @default(now())
+
+  session LabSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lab     LabTemplate @relation(fields: [labId], references: [id], onDelete: Cascade)
+
+  @@index([userId, labId])
+}
+
+// ─────────────────────────── Progress ───────────────────────────
+
+model UserProgress {
+  id           String         @id @default(cuid())
+  userId       String
+  labId        String
+  status       ProgressStatus @default(NOT_STARTED)
+  bestScore    Int            @default(0)
+  attempts     Int            @default(0)
+  hintsUsed    Int            @default(0)
+  timeSpentSec Int            @default(0)
+  startedAt    DateTime       @default(now())
+  completedAt  DateTime?
+  updatedAt    DateTime       @updatedAt
+
+  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lab  LabTemplate @relation(fields: [labId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, labId])
+  @@index([userId, status])
+}
+
+model LessonProgress {
+  userId      String
+  lessonId    String
+  completedAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
+}
+
+/// One row per user per active day – drives streaks and lab-hours.
+model UserActivity {
+  userId     String
+  day        DateTime @db.Date
+  labSeconds Int      @default(0)
+  events     Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+}
+
+model Achievement {
+  id          String  @id @default(cuid())
+  domainId    String?
+  slug        String  @unique
+  title       String
+  description String
+  /// e.g. { "type": "labs_completed", "count": 5 } – evaluated server-side
+  criteria    Json
+
+  domain TechnologyDomain? @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  users  UserAchievement[]
+}
+
+model UserAchievement {
+  userId        String
+  achievementId String
+  earnedAt      DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@id([userId, achievementId])
+}
+
+model UserNote {
+  id        String   @id @default(cuid())
+  userId    String
+  labId     String?
+  lessonId  String?
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lab    LabTemplate? @relation(fields: [labId], references: [id], onDelete: Cascade)
+  lesson Lesson?      @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ─────────────────────────── Reference ───────────────────────────
+
+model CommandReference {
+  id             String   @id @default(cuid())
+  domainId       String
+  slug           String   @unique
+  category       String
+  command        String
+  syntax         String
+  description    String
+  parameters     Json     @default("[]")
+  examples       Json     @default("[]")
+  expectedOutput String?
+  relatedLabs    String[]
+  sortOrder      Int      @default(0)
+
+  domain    TechnologyDomain  @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  bookmarks CommandBookmark[]
+
+  @@index([domainId, category])
+}
+
+model CommandBookmark {
+  userId    String
+  commandId String
+  createdAt DateTime @default(now())
+
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  command CommandReference @relation(fields: [commandId], references: [id], onDelete: Cascade)
+
+  @@id([userId, commandId])
+}
+
+// ─────────────────────────── Interview preparation ───────────────────────────
+
+enum QuestionFormat {
+  MULTIPLE_CHOICE
+  EXPLAIN_OUTPUT
+  TROUBLESHOOTING
+  SCENARIO
+  COMMAND_LINE
+  CONFIG_DEBUG
+  ARCHITECTURE
+  PERFORMANCE
+  SECURITY
+  INCIDENT
+}
+
+enum InterviewLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  SENIOR
+}
+
+/// Editorial workflow. Nothing reaches learners unless PUBLISHED, or SCHEDULED with publishAt in the past.
+enum ContentStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+enum ContentOrigin {
+  ORIGINAL
+  ADAPTED_FROM_SOURCE
+  AI_DRAFT
+}
+
+model InterviewQuestion {
+  id                String         @id @default(cuid())
+  slug              String         @unique
+  domainId          String
+  category          String // e.g. "docker", "networking", "incident-management"
+  topics            String[]
+  format            QuestionFormat
+  difficulty        Difficulty
+  level             InterviewLevel
+  title             String
+  scenarioMd        String         @default("")
+  promptMd          String
+  /// [{ "id": "a", "text": "…" }] for MULTIPLE_CHOICE / EXPLAIN_OUTPUT
+  options           Json?
+  correctOptionId   String?
+  referenceAnswerMd String
+  explanationMd     String         @default("")
+  /// Grading rubric: [{ "point": "…", "keywords": ["…"] }]
+  keyPoints         Json           @default("[]")
+  hints             String[]
+  relatedLabSlugs   String[]
+  /// A lab/scenario that turns this question into hands-on practice.
+  practicalLabSlug  String?
+  timeMinutes       Int            @default(5)
+  /// [{ "title": "…", "url": "…", "publisher": "…", "retrievedAt": "…" }]
+  sources           Json           @default("[]")
+  origin            ContentOrigin  @default(ORIGINAL)
+  status            ContentStatus  @default(DRAFT)
+  publishAt         DateTime?
+  weekKey           String? // ISO week, e.g. "2026-W49"
+  contentHash       String
+  similarToId       String?
+  similarity        Float?
+  researchItemId    String?
+  reviewNotes       String?
+  docsVerified      Boolean        @default(false)
+  createdById       String?
+  reviewedById      String?
+  reviewedAt        DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  domain   TechnologyDomain   @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  attempts InterviewAttempt[]
+
+  @@index([status, publishAt])
+  @@index([weekKey])
+  @@index([contentHash])
+}
+
+model InterviewAttempt {
+  id               String   @id @default(cuid())
+  userId           String
+  questionId       String
+  sessionId        String?
+  mode             String // practice | weekly | simulation
+  answer           String
+  selectedOptionId String?
+  score            Int
+  evaluator        String // mcq | rubric | ai
+  evaluation       Json
+  createdAt        DateTime @default(now())
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  session  InterviewSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([questionId])
+}
+
+model InterviewSession {
+  id           String         @id @default(cuid())
+  userId       String
+  level        InterviewLevel
+  track        String
+  questionIds  String[]
+  currentIndex Int            @default(0)
+  status       String         @default("ACTIVE") // ACTIVE | COMPLETED | ABANDONED
+  startedAt    DateTime       @default(now())
+  completedAt  DateTime?
+
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempts InterviewAttempt[]
+
+  @@index([userId, status])
+}
+
+// ─────────────────────────── Content research pipeline ───────────────────────────
+
+/// Permitted, structured sources only (public APIs and syndication feeds).
+model ResearchSource {
+  id        String         @id @default(cuid())
+  key       String         @unique
+  name      String
+  kind      String // github_releases | rss
+  url       String
+  domain    String // technology slug the source informs
+  official  Boolean        @default(true)
+  enabled   Boolean        @default(true)
+  lastRunAt DateTime?
+  items     ResearchItem[]
+}
+
+/// Metadata about a public item (title, link, date, short excerpt) – never full articles.
+model ResearchItem {
+  id          String         @id @default(cuid())
+  sourceId    String
+  externalId  String
+  title       String
+  url         String
+  publishedAt DateTime?
+  excerpt     String         @default("")
+  status      String         @default("NEW") // NEW | DRAFTED | IGNORED
+  createdAt   DateTime       @default(now())
+
+  source ResearchSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, externalId])
+  @@index([status])
+}
+
+model ResearchRun {
+  id            String    @id @default(cuid())
+  trigger       String // schedule | manual
+  status        String    @default("RUNNING") // RUNNING | SUCCEEDED | FAILED
+  itemsFound    Int       @default(0)
+  draftsCreated Int       @default(0)
+  log           String    @default("")
+  startedAt     DateTime  @default(now())
+  finishedAt    DateTime?
+}

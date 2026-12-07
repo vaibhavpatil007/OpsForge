@@ -1,0 +1,17 @@
+#!/bin/sh
+# Restart this lab's Docker Engine (the supervisor in start-lab.sh starts it again).
+if [ -f /etc/docker/daemon.json ] && ! jq . /etc/docker/daemon.json >/dev/null 2>&1; then
+  echo "warning: /etc/docker/daemon.json is not valid JSON – the engine will fail to start." >&2
+  echo "         check it with: jq . /etc/docker/daemon.json" >&2
+fi
+echo "stopping dockerd..."
+pkill -TERM dockerd 2>/dev/null
+for i in $(seq 1 20); do pgrep -x dockerd >/dev/null || break; sleep 0.5; done
+echo "waiting for the engine to come back..."
+for i in $(seq 1 40); do
+  if docker info >/dev/null 2>&1; then echo "engine is up"; exit 0; fi
+  sleep 0.5
+done
+echo "engine did not come back within 20s – see /var/log/dockerd.log" >&2
+tail -n 15 /var/log/dockerd.log >&2
+exit 1

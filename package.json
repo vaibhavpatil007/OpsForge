@@ -1,0 +1,39 @@
+{
+  "name": "dockerlab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpsForge \u2013 hands-on DevOps engineering academy (Docker and Kubernetes labs on real environments)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w @dockerlab/api\" \"npm run dev -w @dockerlab/web\"",
+    "dev:api": "npm run dev -w @dockerlab/api",
+    "dev:web": "npm run dev -w @dockerlab/web",
+    "dev:django": "python apps/django-api/manage.py runserver 8000",
+    "dev:fast": "concurrently -n api,web -c cyan,magenta \"npm run dev -w @dockerlab/api\" \"npm run dev:turbo -w @dockerlab/web\"",
+    "prod": "npm run build -w @dockerlab/web && concurrently -n api,web -c cyan,magenta \"npm run start -w @dockerlab/api\" \"npm run start -w @dockerlab/web\"",
+    "build": "npm run build -w @dockerlab/db && npm run build -w @dockerlab/web",
+    "infra:up": "docker compose up -d postgres redis",
+    "infra:down": "docker compose down",
+    "lab:image": "docker build -t dockerlab/lab-docker:latest infra/lab-images/docker",
+    "lab:image:k8s": "node infra/lab-images/kubernetes/build.mjs",
+    "lab:images": "npm run lab:image && npm run lab:image:k8s",
+    "db:generate": "npm run generate -w @dockerlab/db",
+    "db:migrate": "npm run migrate -w @dockerlab/db -- --name schema_update",
+    "db:seed": "npm run seed -w @dockerlab/db",
+    "db:studio": "npm run studio -w @dockerlab/db",
+    "setup": "npm run infra:up && npm run lab:image && npm run db:generate && npm run db:migrate && npm run db:seed",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint:content": "npm run lint:content -w @dockerlab/curriculum",
+    "test": "npm run lint:content && npm run test -w @dockerlab/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.6.3"
+  }
+}

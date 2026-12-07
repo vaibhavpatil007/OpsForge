@@ -1,0 +1,14 @@
+node_modules/
+.next/
+dist/
+out/
+coverage/
+*.log
+.env
+.env.local
+.env.*.local
+.DS_Store
+.turbo/
+*.tsbuildinfo
+_to_delete/
+infra/lab-images/kubernetes/cache/*.tar

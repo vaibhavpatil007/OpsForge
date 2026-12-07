@@ -1,0 +1,11 @@
+
+  OpsForge · isolated Kubernetes lab
+  ─────────────────────────────────────────────────────────────
+  A real k3s cluster that belongs only to this session. You are
+  cluster-admin: kubectl, helm and k3d are installed ("k" = kubectl).
+
+    kubectl get nodes          what the cluster looks like
+    opsforge-cluster info      node IPs and how to reach services
+
+  Break things freely – use "Reset lab" to start over.
+

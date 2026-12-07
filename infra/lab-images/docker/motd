@@ -1,0 +1,7 @@
+
+  OpsForge · isolated lab environment
+  ─────────────────────────────────────────────────────────────
+  This is a real Linux shell with its own private Docker Engine.
+  Nothing you do here affects other learners or the platform.
+  Break things freely – use "Reset lab" to start over.
+

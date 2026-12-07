@@ -1,0 +1,9 @@
+# OpsForge Django API – Python 3.11+
+Django>=5.2,<6.0          # 5.2 LTS: CompositePrimaryKey for the junction tables
+djangorestframework>=3.16
+drf-spectacular>=0.28     # OpenAPI schema + Swagger UI / ReDoc
+django-cors-headers>=4.6
+psycopg[binary]>=3.2
+PyJWT>=2.9
+bcrypt>=4.2
+python-dotenv>=1.0
